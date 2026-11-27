@@ -15,7 +15,9 @@ jobs:
 
       - name: Unzip app package
         run: |
-          if [ -f "car-maintenance-android (1).zip" ]; then
+          if [ -f "car-maintenance-android (2).zip" ]; then
+            unzip -o "car-maintenance-android (2).zip"
+          elif [ -f "car-maintenance-android (1).zip" ]; then
             unzip -o "car-maintenance-android (1).zip"
           else
             unzip -o car-maintenance-android.zip
@@ -41,6 +43,9 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          if [ -f "inject-admob.js" ]; then
+            node inject-admob.js
+          fi
           if [ -d "android-icon" ]; then
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
             cp -rf android-icon/* android/app/src/main/res/
