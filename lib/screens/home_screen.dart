@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import '../models/maintenance_item.dart';
 import '../services/storage_service.dart';
 import '../services/maintenance_engine.dart';
@@ -19,10 +21,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _isPrecisionMode = false;
   bool _isAr = true;
+  bool _isScanningOdometer = false;
   int _currentKm = 100000;
-  int _simpleCalcOption = 0; // 0: ذكي، 1: تقديري، 2: GPS مستمر
+  int _simpleCalcOption = 0; // 0: تصوير العداد، 1: تقديري، 2: GPS
   List<MaintenanceItem> _items = [];
   final ObdService _obdService = ObdService();
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -50,22 +54,83 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _updateOdometerDialog() async {
-    final controller = TextEditingController(text: _currentKm.toString());
+  Future<void> _scanOdometerFromCamera() async {
+    try {
+      final XFile? photo = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+      if (photo == null) return;
+
+      setState(() => _isScanningOdometer = true);
+
+      final inputImage = InputImage.fromFilePath(photo.path);
+      final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
+      await textRecognizer.close();
+
+      final RegExp numRegex = RegExp(r'\d{4,7}');
+      int? detectedKm;
+
+      for (TextBlock block in recognizedText.blocks) {
+        final cleaned = block.text.replaceAll(',', '').replaceAll(' ', '');
+        final match = numRegex.firstMatch(cleaned);
+        if (match != null) {
+          final parsed = int.tryParse(match.group(0)!);
+          if (parsed != null && parsed >= _currentKm) {
+            detectedKm = parsed;
+            break;
+          }
+        }
+      }
+
+      setState(() => _isScanningOdometer = false);
+
+      if (!mounted) return;
+      _updateOdometerDialog(initialDetectedKm: detectedKm);
+    } catch (e) {
+      setState(() => _isScanningOdometer = false);
+      if (mounted) _updateOdometerDialog();
+    }
+  }
+
+  Future<void> _updateOdometerDialog({int? initialDetectedKm}) async {
+    final controller = TextEditingController(
+      text: (initialDetectedKm ?? _currentKm).toString(),
+    );
     await showDialog(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: const Color(0xFF16161C),
-          title: Text(_isAr ? 'تحديث عداد الكيلومترات' : 'Update Odometer (km)'),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              suffixText: 'km',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
+          title: Text(
+            initialDetectedKm != null
+                ? (_isAr ? 'تمت قراءة العداد بالكاميرا 📷' : 'Odometer Detected 📷')
+                : (_isAr ? 'تحديث عداد الكيلومترات' : 'Update Odometer (km)'),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (initialDetectedKm != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    _isAr
+                        ? 'تأكد من الرقم المقروء أو عدّله ثم اضغط حفظ:'
+                        : 'Confirm or adjust the detected reading:',
+                    style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 13),
+                  ),
+                ),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  suffixText: 'km',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -80,10 +145,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   await StorageService.setOdometer(newKm);
                   setState(() => _currentKm = newKm);
                   await MaintenanceEngine.evaluateAllItems(liveOdometerKm: newKm);
+
+                  final oilItem = _items.first;
+                  final leftKm = (oilItem.nextDueKm - newKm).clamp(0, 999999);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: const Color(0xFFD4AF37),
+                        content: Text(
+                          _isAr
+                              ? 'متبقي لك $leftKm كم على تغيير الزيت القادم'
+                              : '$leftKm km remaining until next oil change',
+                          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    );
+                  }
                 }
                 if (mounted) Navigator.pop(ctx);
               },
-              child: Text(_isAr ? 'حفظ وفحص' : 'Save & Check', style: const TextStyle(color: Colors.white)),
+              child: Text(_isAr ? 'حفظ وحساب المتبقي' : 'Save & Calculate', style: const TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -257,14 +338,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSimpleDashboard() {
     final optionsAr = [
-      'ذكي (GPS تلقائي عند ركوب السيارة)',
-      'تقديري (بدون GPS - توفير كامل)',
-      'GPS مستمر (يستهلك بطارية أعلى)',
+      'تصوير العداد بالكاميرا (الأسهل بدون GPS)',
+      'تقديري يدوي (بدون GPS - توفير كامل)',
+      'GPS تلقائي (يستهلك بطارية أعلى)',
     ];
     final optionsEn = [
-      'Smart (Auto GPS on vehicle detection)',
-      'Estimated (No GPS - 0% battery)',
-      'Always-on GPS (Higher battery usage)',
+      'Snap Odometer Photo (Easiest, No GPS)',
+      'Manual / Estimated (0% battery)',
+      'Auto GPS Tracking (Higher battery usage)',
     ];
 
     return Container(
@@ -289,12 +370,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
                 ],
               ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD4AF37)),
-                onPressed: _updateOdometerDialog,
-                icon: const Icon(Icons.edit, color: Colors.black, size: 18),
-                label: Text(_isAr ? 'تحديث' : 'Update',
-                    style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              Row(
+                children: [
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
+                    onPressed: _isScanningOdometer ? null : _scanOdometerFromCamera,
+                    icon: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                    label: Text(
+                      _isScanningOdometer
+                          ? '...'
+                          : (_isAr ? 'صوّر العداد' : 'Scan'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFD4AF37)),
+                    onPressed: () => _updateOdometerDialog(),
+                    icon: const Icon(Icons.edit, color: Colors.black, size: 20),
+                  ),
+                ],
               ),
             ],
           ),
@@ -302,7 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Align(
             alignment: _isAr ? Alignment.centerRight : Alignment.centerLeft,
             child: Text(
-              _isAr ? 'طريقة حساب الكيلومترات:' : 'Distance Calculation Method:',
+              _isAr ? 'طريقة تحديث الكيلومترات:' : 'Odometer Update Method:',
               style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
             ),
           ),
