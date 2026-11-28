@@ -9,8 +9,10 @@ class MonetizationService {
   static const String bannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
   static const String interstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
 
-  // معرف منتج الاشتراك السنوي في Google Play Console
-  static const String annualSubscriptionId = 'annual_pro_subscription';
+  // معرفات المنتجات الثلاثة في Google Play Console
+  static const String basicAnnualId = 'basic_annual_sub';       // $4.99 سنوياً
+  static const String basicLifetimeId = 'basic_lifetime_unlock'; // $9.99 مدى الحياة
+  static const String proObdAnnualId = 'pro_obd_annual_sub';     // $19.99 سنوياً (باقة الفحص الشامل OBD-II)
 
   static InterstitialAd? _interstitialAd;
   static int _actionCounter = 0;
@@ -30,7 +32,12 @@ class MonetizationService {
       for (final purchase in purchases) {
         if (purchase.status == PurchaseStatus.purchased ||
             purchase.status == PurchaseStatus.restored) {
-          await StorageService.setProSubscribed(true);
+          if (purchase.productID == proObdAnnualId) {
+            await StorageService.setProObdUnlocked(true);
+          } else if (purchase.productID == basicAnnualId ||
+              purchase.productID == basicLifetimeId) {
+            await StorageService.setBasicUnlocked(true);
+          }
           if (purchase.pendingCompletePurchase) {
             await InAppPurchase.instance.completePurchase(purchase);
           }
@@ -39,11 +46,11 @@ class MonetizationService {
     });
   }
 
-  static Future<bool> buyAnnualSubscription() async {
+  static Future<bool> purchasePlan(String productId) async {
     final available = await InAppPurchase.instance.isAvailable();
     if (!available) return false;
 
-    final response = await InAppPurchase.instance.queryProductDetails({annualSubscriptionId});
+    final response = await InAppPurchase.instance.queryProductDetails({productId});
     if (response.productDetails.isEmpty) return false;
 
     final product = response.productDetails.first;
@@ -56,7 +63,7 @@ class MonetizationService {
   }
 
   static void loadInterstitialAd() async {
-    if (await StorageService.isProSubscribed()) return;
+    if (await StorageService.isAdFree()) return;
     InterstitialAd.load(
       adUnitId: interstitialAdUnitId,
       request: const AdRequest(),
@@ -67,9 +74,8 @@ class MonetizationService {
     );
   }
 
-  // يعرض الإعلان الشامل كل 3 عمليات للمستخدم غير المشترك
   static Future<void> showInterstitialIfEligible() async {
-    if (await StorageService.isProSubscribed()) return;
+    if (await StorageService.isAdFree()) return;
     _actionCounter++;
     if (_actionCounter % 3 != 0) return;
 
@@ -90,9 +96,133 @@ class MonetizationService {
       loadInterstitialAd();
     }
   }
+
+  // نافذة اختيار الباقات الثلاث بتصميم أسود وذهبي فاخر
+  static Future<void> showPlansSheet(BuildContext context, {bool obdRequired = false}) async {
+    final trialDays = await StorageService.remainingTrialDays();
+    if (!context.mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF14151A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              obdRequired ? 'تفعيل باقة الفحص الشامل (OBD-II)' : 'باقات الترقية وإزالة الإعلانات',
+              style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 19, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              trialDays > 0
+                  ? 'متبقي لديك $trialDays يوماً في الفترة التجريبية المجانية'
+                  : 'انتهت الفترة التجريبية (14 يوماً) — اختر الباقة المناسبة لك',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            _buildPlanCard(
+              ctx,
+              title: 'الباقة الأساسية — سنوي',
+              subtitle: 'تتبع الصيانة والتنبيهات الذكية + بدون إعلانات',
+              price: '\$4.99 / سنة',
+              productId: basicAnnualId,
+              isHighlighted: false,
+            ),
+            const SizedBox(height: 10),
+            _buildPlanCard(
+              ctx,
+              title: 'الباقة الأساسية — مدى الحياة',
+              subtitle: 'ادفع مرة واحدة للأبد + بدون إعلانات',
+              price: '\$9.99 مدى الحياة',
+              productId: basicLifetimeId,
+              isHighlighted: false,
+            ),
+            const SizedBox(height: 10),
+            _buildPlanCard(
+              ctx,
+              title: 'باقة الفحص الشامل OBD-II — سنوي',
+              subtitle: 'فحص الأعطال بالبلوتوث + الصوت والكاميرا + الصيانة + بدون إعلانات',
+              price: '\$19.99 / سنة',
+              productId: proObdAnnualId,
+              isHighlighted: true,
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () async {
+                await restorePurchases();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('استعادة المشتريات السابقة', style: TextStyle(color: Colors.white60, fontSize: 13)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _buildPlanCard(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required String price,
+    required String productId,
+    required bool isHighlighted,
+  }) {
+    return InkWell(
+      onTap: () async {
+        await purchasePlan(productId);
+        if (context.mounted) Navigator.pop(context);
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isHighlighted ? const Color(0xFF231F14) : const Color(0xFF1C1D24),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isHighlighted ? const Color(0xFFD4AF37) : Colors.white24,
+            width: isHighlighted ? 1.8 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4AF37),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                price,
+                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-/// ويدجت إعلان البانر السفلي (يختفي تلقائياً للمشتركين)
 class ProBannerAdWidget extends StatefulWidget {
   const ProBannerAdWidget({super.key});
 
@@ -111,7 +241,7 @@ class _ProBannerAdWidgetState extends State<ProBannerAdWidget> {
   }
 
   Future<void> _initBanner() async {
-    if (await StorageService.isProSubscribed()) return;
+    if (await StorageService.isAdFree()) return;
     final banner = BannerAd(
       adUnitId: MonetizationService.bannerAdUnitId,
       size: AdSize.banner,
@@ -146,7 +276,6 @@ class _ProBannerAdWidgetState extends State<ProBannerAdWidget> {
   }
 }
 
-/// شاشة وزر الاشتراك السنوي الفاخر (3 شهور مجاناً + إزالة الإعلانات)
 class Gold3DAppLogo extends StatelessWidget {
   final String title;
   const Gold3DAppLogo({super.key, this.title = 'صيانة السيارة'});
@@ -155,7 +284,6 @@ class Gold3DAppLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // طبقة الإطار الذهبي البارز 3D (مطابق لأسلوب Pentivo)
         Text(
           title,
           style: TextStyle(
@@ -175,7 +303,6 @@ class Gold3DAppLogo extends StatelessWidget {
             ],
           ),
         ),
-        // طبقة التعبئة الداكنة اللامعة بالداخل
         ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [Color(0xFF1F2430), Color(0xFF0D1017), Color(0xFF2B3140)],
