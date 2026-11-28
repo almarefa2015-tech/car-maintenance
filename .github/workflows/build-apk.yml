@@ -2,7 +2,7 @@ name: Build Flutter Car Maintenance App
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -26,20 +26,12 @@ jobs:
           channel: 'stable'
 
       - name: Initialize Android Project Files
-        run: flutter create . --platforms=android --org com.almarefa.carmaintenance
+        run: flutter create . --project-name car_maintenance --platforms=android --org com.almarefa.carmaintenance
 
       - name: Configure Android Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i '/<application/i \
-          <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n\
-          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n\
-          <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n\
-          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n\
-          <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>\n\
-          <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>\n\
-          <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n\
-          <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' $MANIFEST
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
 
       - name: Install Dependencies
         run: flutter pub get
