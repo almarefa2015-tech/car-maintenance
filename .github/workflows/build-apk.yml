@@ -1,4 +1,4 @@
-name: Build Flutter Car Maintenance App
+ name: Build Flutter Car Maintenance App
 
 on:
   push:
@@ -28,17 +28,24 @@ jobs:
       - name: Initialize Android Project Files
         run: flutter create . --project-name car_maintenance --platforms=android --org com.almarefa.carmaintenance
 
-      - name: Configure Android SDK, Kotlin, Desugaring & Permissions
+      - name: Configure Android SDK, ProGuard, Desugaring & Permissions
         run: |
-          sed -i 's/id("org.jetbrains.kotlin.android") version "[^"]*"/id("org.jetbrains.kotlin.android") version "2.1.0"/g' android/settings.gradle.kts
           echo "flutter.compileSdkVersion=36" >> android/local.properties
           echo "flutter.targetSdkVersion=35" >> android/local.properties
           echo "flutter.minSdkVersion=24" >> android/local.properties
+          sed -i 's/id("org.jetbrains.kotlin.android") version "[^"]*"/id("org.jetbrains.kotlin.android") version "2.1.0"/g' android/settings.gradle.kts
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' android/app/build.gradle.kts
           sed -i 's/ndkVersion = flutter.ndkVersion/ndkVersion = "27.0.12077973"/g' android/app/build.gradle.kts
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle.kts
           sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/g' android/app/build.gradle.kts
           sed -i '/compileOptions {/a \        isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
+          sed -i '/release {/a \            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")' android/app/build.gradle.kts
+          cat << 'EOF' > android/app/proguard-rules.pro
+          -dontwarn com.google.mlkit.vision.text.chinese.**
+          -dontwarn com.google.mlkit.vision.text.devanagari.**
+          -dontwarn com.google.mlkit.vision.text.japanese.**
+          -dontwarn com.google.mlkit.vision.text.korean.**
+          EOF
           cat << 'EOF' >> android/app/build.gradle.kts
 
           dependencies {
@@ -53,7 +60,8 @@ jobs:
           flutter pub get
           BT_GRADLE=$(find ~/.pub-cache -path "*/flutter_bluetooth_serial-*/android/build.gradle" -not -path "*/example/*" | head -n 1)
           if [ -f "$BT_GRADLE" ]; then
-            sed -i '/android {/a \    namespace "io.github.edufolly.flutterbluetoothserial"' "$BT_GRADLE"
+            sed -i '/android {/a \    namespace "io.github.edufolly.flutterbluetoothserial"\n    compileSdkVersion 36' "$BT_GRADLE"
+            sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 36/g' "$BT_GRADLE"
           fi
 
       - name: Build APK (For Phone Testing)
