@@ -8,7 +8,8 @@ class StorageService {
   static const String _keyCountry = 'user_country_code';
   static const String _keyIsPrecisionMode = 'is_precision_mode';
   static const String _keyInstallDate = 'app_install_timestamp';
-  static const String _keyIsProSubscribed = 'is_pro_subscribed';
+  static const String _keyBasicUnlocked = 'is_basic_unlocked';
+  static const String _keyProObdUnlocked = 'is_pro_obd_unlocked';
 
   static Future<int> getOdometer() async {
     final prefs = await SharedPreferences.getInstance();
@@ -40,7 +41,7 @@ class StorageService {
     await prefs.setBool(_keyIsPrecisionMode, isPrecision);
   }
 
-  // إدارة الاشتراك السنوي وفترة التجربة المجانية (3 شهور = 90 يوماً)
+  // إدارة الفترة التجريبية (14 يوماً) والباقات الثلاث
   static Future<void> initTrialIfNeeded() async {
     final prefs = await SharedPreferences.getInstance();
     if (!prefs.containsKey(_keyInstallDate)) {
@@ -48,27 +49,45 @@ class StorageService {
     }
   }
 
-  static Future<bool> isProSubscribed() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyIsProSubscribed) ?? false;
-  }
-
-  static Future<void> setProSubscribed(bool subscribed) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyIsProSubscribed, subscribed);
-  }
-
   static Future<int> remainingTrialDays() async {
     final prefs = await SharedPreferences.getInstance();
     final startMs = prefs.getInt(_keyInstallDate) ?? DateTime.now().millisecondsSinceEpoch;
     final startDate = DateTime.fromMillisecondsSinceEpoch(startMs);
     final elapsedDays = DateTime.now().difference(startDate).inDays;
-    final remaining = 90 - elapsedDays;
+    final remaining = 14 - elapsedDays;
     return remaining > 0 ? remaining : 0;
   }
 
-  static Future<bool> hasFullAccess() async {
-    if (await isProSubscribed()) return true;
+  static Future<bool> isBasicUnlocked() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getBool(_keyBasicUnlocked) ?? false) ||
+        (prefs.getBool(_keyProObdUnlocked) ?? false);
+  }
+
+  static Future<bool> isProObdUnlocked() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyProObdUnlocked) ?? false;
+  }
+
+  static Future<void> setBasicUnlocked(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyBasicUnlocked, value);
+  }
+
+  static Future<void> setProObdUnlocked(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyProObdUnlocked, value);
+    if (value) await prefs.setBool(_keyBasicUnlocked, true);
+  }
+
+  // إخفاء الإعلانات عند شراء أي باقة
+  static Future<bool> isAdFree() async {
+    return await isBasicUnlocked() || await isProObdUnlocked();
+  }
+
+  // صلاحية الوصول لميزات OBD-II والفحص الشامل
+  static Future<bool> canUseObdFeatures() async {
+    if (await isProObdUnlocked()) return true;
     return (await remainingTrialDays()) > 0;
   }
 
