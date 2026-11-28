@@ -47,29 +47,14 @@ jobs:
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
 
           curl -sL "https://files.catbox.moe/n9t3lm.jpg" -o raw_icon.jpg
-          python3 - << 'PY'
-          from PIL import Image
-          import glob
-
-          img = Image.open("raw_icon.jpg").convert("RGBA")
-          w, h = img.size
-          side = min(w, h)
-          left = (w - side) // 2
-          top = (h - side) // 2
-          img = img.crop((left, top, left + side, top + side))
-
-          # أيقونة قياسية بملء الإطار
-          for path in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher.png"):
-              img.resize((192, 192), Image.LANCZOS).save(path, "PNG")
-
-          # طبقة Adaptive Icon مع تكبير متوازن لتملأ الإطار بالكامل بدون حواف بيضاء
-          fg = Image.new("RGBA", (432, 432), (11, 11, 14, 255))
-          inner = img.resize((340, 340), Image.LANCZOS)
-          fg.paste(inner, (46, 46))
-          for path in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher_foreground.png"):
-              fg.save(path, "PNG")
-          PY
-
+          convert raw_icon.jpg -gravity center -extent 1:1 -resize 192x192 PNG32:icon_192.png
+          convert raw_icon.jpg -gravity center -extent 1:1 -resize 340x340 -background "#0B0B0E" -gravity center -extent 432x432 PNG32:icon_fg.png
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp icon_192.png "$dir/ic_launcher.png"
+              cp icon_fg.png "$dir/ic_launcher_foreground.png"
+            fi
+          done
           mkdir -p android/app/src/main/res/values
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B0B0E</color>\n</resources>\n' > android/app/src/main/res/values/colors.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
