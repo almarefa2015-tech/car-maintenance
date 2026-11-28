@@ -29,8 +29,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _soundEnabled = true;
   bool _dismissedUrgentBanner = false;
   int _currentKm = 1500;
-  List<MaintenanceItem> _items = [];
-  List> _historyLogs = [];
+  List _items = [];
+  List _historyLogs = [];
 
   final ObdService _obdService = ObdService();
   final ImagePicker _picker = ImagePicker();
@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _currentKm = km;
       _items = items;
       if (historyRaw != null) {
-        _historyLogs = List>.from(jsonDecode(historyRaw));
+        _historyLogs = List.from(jsonDecode(historyRaw));
       }
     });
   }
@@ -188,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
       item.lastServiceDate = DateTime.now();
       _dismissedUrgentBanner = false;
     });
-    await StorageService.saveMaintenanceItems(_items);
+    await StorageService.saveMaintenanceItems(_items.cast<MaintenanceItem>());
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -255,7 +255,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final urgentItems = _items.where((i) => i.calculateProgress(_currentKm) >= 0.9).toList();
+    final typedItems = _items.cast<MaintenanceItem>();
+    final urgentItems = typedItems.where((i) => i.calculateProgress(_currentKm) >= 0.9).toList();
 
     return Directionality(
       textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -274,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 isAr: _isAr,
                 onAdd: (newItem) async {
                   setState(() => _items.add(newItem));
-                  await StorageService.saveMaintenanceItems(_items);
+                  await StorageService.saveMaintenanceItems(_items.cast<MaintenanceItem>());
                 },
               ),
             );
@@ -295,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildUrgentRedAlertCard(urgentItems.first),
               _buildSmartFaultAssistantBanner(),
               const SizedBox(height: 16),
-              if (_selectedTab == 0) ..._items.map((item) => _buildMaintenance3DCard(item)),
+              if (_selectedTab == 0) ...typedItems.map((item) => _buildMaintenance3DCard(item)),
               if (_selectedTab == 1) _buildObd3DPanel(),
               if (_selectedTab == 2) _buildHistory3DPanel(),
             ],
@@ -756,7 +757,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: LinearProgressIndicator(
                 value: progress,
                 backgroundColor: Colors.transparent,
-                valueColor: AlwaysStoppedAnimation<Color>(
+                valueColor: AlwaysStoppedAnimation(
                   isWarning ? LuxuryColors.crimson : LuxuryColors.emerald,
                 ),
               ),
