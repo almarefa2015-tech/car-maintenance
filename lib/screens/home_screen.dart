@@ -9,6 +9,7 @@ import '../services/maintenance_engine.dart';
 import '../services/obd_service.dart';
 import '../services/voice_alert_service.dart';
 import '../services/rating_service.dart';
+import '../services/monetization_service.dart';
 import '../widgets/luxury_3d_widgets.dart';
 import 'diagnostic_wizard_screen.dart';
 import 'obd_connect_sheet.dart';
@@ -28,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isScanningOdometer = false;
   bool _soundEnabled = true;
   bool _dismissedUrgentBanner = false;
-  int _currentKm = 1500;
+  int _currentKm = 100000;
   List _items = [];
   List _historyLogs = [];
 
@@ -75,6 +76,16 @@ class _HomeScreenState extends State<HomeScreen> {
       'date': dateStr,
     });
     await prefs.setString('service_history_logs', jsonEncode(_historyLogs));
+  }
+
+  Future<void> _openObdTabOrPaywall() async {
+    final allowed = await StorageService.canUseObdFeatures();
+    if (!mounted) return;
+    if (allowed) {
+      setState(() => _selectedTab = 1);
+    } else {
+      await MonetizationService.showPlansSheet(context, obdRequired: true);
+    }
   }
 
   Future<void> _scanOdometerFromCamera() async {
@@ -171,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _dismissedUrgentBanner = false;
                   });
                   await MaintenanceEngine.evaluateAllItems(liveOdometerKm: newKm);
+                  await MonetizationService.showInterstitialIfEligible();
                 }
                 if (mounted) Navigator.pop(ctx);
               },
@@ -201,6 +213,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
+    await MonetizationService.showInterstitialIfEligible();
+    if (!mounted) return;
     await RatingService.recordPositiveInteraction(context, triggerImmediately: true);
   }
 
@@ -262,6 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
       textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: LuxuryColors.bgDark,
+        bottomNavigationBar: const SafeArea(child: ProBannerAdWidget()),
         floatingActionButton: FloatingActionButton(
           backgroundColor: LuxuryColors.gold,
           onPressed: () {
@@ -318,16 +333,8 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _isAr ? 'صيانة السيارة الذكي' : 'Smart Car Maintenance',
-                style: TextStyle(
-                  color: LuxuryColors.goldBright,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  shadows: [
-                    Shadow(color: LuxuryColors.gold.withOpacity(0.45), blurRadius: 12),
-                  ],
-                ),
+              Gold3DAppLogo(
+                title: _isAr ? 'صيانة السيارة' : 'Car Maintenance',
               ),
               const SizedBox(height: 2),
               Text(
@@ -335,6 +342,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? 'قراءة العداد بالكاميرا وربط OBD-II وإنذار صوتي'
                     : 'Camera Odometer Scan, OBD-II & Voice Alerts',
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        DarkPill3D(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          onTap: () => MonetizationService.showPlansSheet(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.workspace_premium, color: LuxuryColors.goldBright, size: 18),
+              const SizedBox(width: 4),
+              Text(
+                _isAr ? 'الباقات' : 'Pro',
+                style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ],
           ),
@@ -378,7 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: DarkPill3D(
                 isActiveRed: _selectedTab == 1,
-                onTap: () => setState(() => _selectedTab = 1),
+                onTap: _openObdTabOrPaywall,
                 child: Center(
                   child: Text(
                     _isAr ? 'نظام OBD-II' : 'OBD-II Live',
@@ -547,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: DarkPill3D(
-                  onTap: () => setState(() => _selectedTab = 1),
+                  onTap: _openObdTabOrPaywall,
                   child: Center(
                     child: Text(
                       _obdService.isConnected
@@ -661,7 +684,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSmartFaultAssistantBanner() {
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
+        final allowed = await StorageService.canUseObdFeatures();
+        if (!mounted) return;
+        if (!allowed) {
+          await MonetizationService.showPlansSheet(context, obdRequired: true);
+          return;
+        }
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => DiagnosticWizardScreen(isAr: _isAr)),
