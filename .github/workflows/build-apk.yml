@@ -47,7 +47,7 @@ jobs:
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
 
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
-          curl -sL "https://files.catbox.moe/n9t3lm.jpg" -o raw_icon.jpg
+          curl -fL -A "Mozilla/5.0" "https://i.ibb.co/d43ZHXpQ/Screenshot-com-miui-gallery-edit.jpg" -o raw_icon.jpg
           convert raw_icon.jpg -gravity center -extent 1:1 -resize 192x192 PNG32:icon_192.png
           convert raw_icon.jpg -gravity center -extent 1:1 -resize 340x340 -background "#0B0B0E" -gravity center -extent 432x432 PNG32:icon_fg.png
           for dir in android/app/src/main/res/mipmap-*; do
