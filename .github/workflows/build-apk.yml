@@ -42,8 +42,8 @@ jobs:
       - name: Install Dependencies & Patch Legacy Plugins
         run: |
           flutter pub get
-          BT_GRADLE=$(find ~/.pub-cache -name "build.gradle" | grep "flutter_bluetooth_serial")
-          if [ -n "$BT_GRADLE" ]; then
+          BT_GRADLE=$(find ~/.pub-cache -path "*/flutter_bluetooth_serial-*/android/build.gradle" -not -path "*/example/*" | head -n 1)
+          if [ -f "$BT_GRADLE" ]; then
             sed -i '/android {/a \    namespace "io.github.edufolly.flutterbluetoothserial"' "$BT_GRADLE"
           fi
 
