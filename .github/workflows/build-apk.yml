@@ -28,7 +28,7 @@ jobs:
       - name: Initialize Android Project Files
         run: flutter create . --project-name car_maintenance --platforms=android --org com.almarefa.carmaintenance
 
-      - name: Configure App Name, Official Icon, SDK & Permissions
+      - name: Configure App Name, Official Icon, AdMob, SDK & Permissions
         run: |
           echo "flutter.compileSdkVersion=36" >> android/local.properties
           echo "flutter.targetSdkVersion=35" >> android/local.properties
@@ -44,7 +44,8 @@ jobs:
           printf "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}\n" >> android/app/build.gradle.kts
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/android:label="car_maintenance"/android:label="صيانة السيارة"/g' $MANIFEST
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="com.android.vending.BILLING"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
+          sed -i '/<\/application>/i \        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>' $MANIFEST
 
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
           curl -fL -A "Mozilla/5.0" "https://i.ibb.co/d43ZHXpQ/Screenshot-com-miui-gallery-edit.jpg" -o raw_icon.jpg
