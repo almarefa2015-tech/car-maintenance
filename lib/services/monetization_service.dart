@@ -12,7 +12,7 @@ class MonetizationService {
   // معرفات المنتجات الثلاثة في Google Play Console
   static const String basicAnnualId = 'basic_annual_sub';       // $4.99 سنوياً
   static const String basicLifetimeId = 'basic_lifetime_unlock'; // $9.99 مدى الحياة
-  static const String proObdAnnualId = 'pro_obd_annual_sub';     // $19.99 سنوياً (باقة الفحص الشامل OBD-II)
+  static const String proObdAnnualId = 'pro_obd_annual_sub';     // $14.99 سنوياً (باقة الفحص الشامل OBD-II)
 
   static InterstitialAd? _interstitialAd;
   static int _actionCounter = 0;
@@ -150,7 +150,7 @@ class MonetizationService {
               ctx,
               title: 'باقة الفحص الشامل OBD-II — سنوي',
               subtitle: 'فحص الأعطال بالبلوتوث + الصوت والكاميرا + الصيانة + بدون إعلانات',
-              price: '\$19.99 / سنة',
+              price: '\$14.99 / سنة',
               productId: proObdAnnualId,
               isHighlighted: true,
             ),
