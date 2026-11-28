@@ -1,0 +1,33 @@
+name: car_maintenance_pro
+description: مساعد صيانة السيارة الذكي - التحكم البسيط والأدق وتشخيص الأعطال.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^17.2.2
+  flutter_tts: ^4.0.2
+  timezone: ^0.9.4
+  shared_preferences: ^2.3.2
+  workmanager: ^0.5.2
+  geolocator: ^13.0.1
+  flutter_activity_recognition: ^3.0.0
+  flutter_bluetooth_serial: ^0.4.0
+  speech_to_text: ^7.0.0
+  in_app_review: ^2.0.9
+  permission_handler: ^11.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/diagnostics_db.json
+    
