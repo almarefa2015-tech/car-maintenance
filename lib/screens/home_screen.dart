@@ -1,12 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/maintenance_item.dart';
 import '../services/storage_service.dart';
 import '../services/maintenance_engine.dart';
 import '../services/obd_service.dart';
 import '../services/voice_alert_service.dart';
 import '../services/rating_service.dart';
+import '../widgets/luxury_3d_widgets.dart';
 import 'diagnostic_wizard_screen.dart';
 import 'obd_connect_sheet.dart';
 import 'add_maintenance_sheet.dart';
@@ -19,12 +22,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isPrecisionMode = false;
+  int _selectedTab = 0;
+  String _langMode = 'auto';
   bool _isAr = true;
   bool _isScanningOdometer = false;
-  int _currentKm = 100000;
-  int _simpleCalcOption = 0; // 0: تصوير العداد، 1: تقديري، 2: GPS
+  bool _soundEnabled = true;
+  bool _dismissedUrgentBanner = false;
+  int _currentKm = 1500;
   List<MaintenanceItem> _items = [];
+  List> _historyLogs = [];
+
   final ObdService _obdService = ObdService();
   final ImagePicker _picker = ImagePicker();
 
@@ -41,17 +48,33 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadInitialData() async {
+    final prefs = await SharedPreferences.getInstance();
     final lang = await VoiceAlertService.getUserLanguageCode();
-    final precision = await StorageService.isPrecisionMode();
     final km = await StorageService.getOdometer();
     final items = await StorageService.getMaintenanceItems();
+    final historyRaw = prefs.getString('service_history_logs');
 
     setState(() {
       _isAr = (lang == 'ar');
-      _isPrecisionMode = precision;
       _currentKm = km;
       _items = items;
+      if (historyRaw != null) {
+        _historyLogs = List>.from(jsonDecode(historyRaw));
+      }
     });
+  }
+
+  Future<void> _saveHistoryLog(MaintenanceItem item) async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final dateStr = '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
+    _historyLogs.insert(0, {
+      'nameAr': item.name,
+      'nameEn': item.spokenNameEn,
+      'km': _currentKm,
+      'date': dateStr,
+    });
+    await prefs.setString('service_history_logs', jsonEncode(_historyLogs));
   }
 
   Future<void> _scanOdometerFromCamera() async {
@@ -69,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
       await textRecognizer.close();
 
-      final RegExp numRegex = RegExp(r'\d{4,7}');
+      final RegExp numRegex = RegExp(r'\d{3,7}');
       int? detectedKm;
 
       for (TextBlock block in recognizedText.blocks) {
@@ -85,7 +108,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       setState(() => _isScanningOdometer = false);
-
       if (!mounted) return;
       _updateOdometerDialog(initialDetectedKm: detectedKm);
     } catch (e) {
@@ -103,68 +125,55 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) => Directionality(
         textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
-          backgroundColor: const Color(0xFF16161C),
+          backgroundColor: LuxuryColors.cardDark,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: LuxuryColors.gold, width: 1.2),
+          ),
           title: Text(
             initialDetectedKm != null
                 ? (_isAr ? 'تمت قراءة العداد بالكاميرا 📷' : 'Odometer Detected 📷')
-                : (_isAr ? 'تحديث عداد الكيلومترات' : 'Update Odometer (km)'),
+                : (_isAr ? 'ضبط عداد الكيلومترات' : 'Set Odometer (km)'),
+            style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (initialDetectedKm != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    _isAr
-                        ? 'تأكد من الرقم المقروء أو عدّله ثم اضغط حفظ:'
-                        : 'Confirm or adjust the detected reading:',
-                    style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 13),
-                  ),
-                ),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  suffixText: 'km',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+            decoration: InputDecoration(
+              suffixText: _isAr ? 'كم' : 'km',
+              suffixStyle: const TextStyle(color: LuxuryColors.gold),
+              filled: true,
+              fillColor: LuxuryColors.cardInner,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: LuxuryColors.gold.withOpacity(0.4)),
               ),
-            ],
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: LuxuryColors.gold),
+              ),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(_isAr ? 'إلغاء' : 'Cancel', style: const TextStyle(color: Colors.white54)),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-              onPressed: () async {
+            GoldButton3D(
+              label: _isAr ? 'حفظ العداد' : 'Save',
+              onTap: () async {
                 final newKm = int.tryParse(controller.text);
                 if (newKm != null && newKm >= _currentKm) {
                   await StorageService.setOdometer(newKm);
-                  setState(() => _currentKm = newKm);
+                  setState(() {
+                    _currentKm = newKm;
+                    _dismissedUrgentBanner = false;
+                  });
                   await MaintenanceEngine.evaluateAllItems(liveOdometerKm: newKm);
-
-                  final oilItem = _items.first;
-                  final leftKm = (oilItem.nextDueKm - newKm).clamp(0, 999999);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: const Color(0xFFD4AF37),
-                        content: Text(
-                          _isAr
-                              ? 'متبقي لك $leftKm كم على تغيير الزيت القادم'
-                              : '$leftKm km remaining until next oil change',
-                          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    );
-                  }
                 }
                 if (mounted) Navigator.pop(ctx);
               },
-              child: Text(_isAr ? 'حفظ وحساب المتبقي' : 'Save & Calculate', style: const TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -173,18 +182,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _resetMaintenanceItem(MaintenanceItem item) async {
+    await _saveHistoryLog(item);
     setState(() {
       item.lastServiceKm = _currentKm;
       item.lastServiceDate = DateTime.now();
+      _dismissedUrgentBanner = false;
     });
     await StorageService.saveMaintenanceItems(_items);
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFFD4AF37),
+        backgroundColor: LuxuryColors.gold,
         content: Text(
-          _isAr ? 'تم تسجيل الصيانة وتجديد العداد!' : 'Maintenance recorded & reset!',
+          _isAr ? 'تم تسجيل الصيانة وإضافتها للسجل!' : 'Service completed & logged!',
           style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
       ),
@@ -193,327 +204,400 @@ class _HomeScreenState extends State<HomeScreen> {
     await RatingService.recordPositiveInteraction(context, triggerImmediately: true);
   }
 
-  void _openAddMaintenanceSheet() {
+  void _showDarkLanguageSheet() {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF16161C),
+      backgroundColor: LuxuryColors.cardDark,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        side: BorderSide(color: LuxuryColors.gold, width: 1),
       ),
-      builder: (_) => AddMaintenanceSheet(
-        currentKm: _currentKm,
-        isAr: _isAr,
-        onAdd: (newItem) async {
-          setState(() => _items.add(newItem));
-          await StorageService.saveMaintenanceItems(_items);
-        },
+      builder: (ctx) => Directionality(
+        textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _isAr ? 'اختر لغة التطبيق' : 'Select App Language',
+                style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              _buildLangOption('auto', _isAr ? '🌐 تلقائي (حسب الهاتف)' : '🌐 Auto (Device)'),
+              _buildLangOption('ar', '🇸🇦 العربية'),
+              _buildLangOption('en', '🇺🇸 English'),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  void _openObdConnectSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF16161C),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  Widget _buildLangOption(String code, String title) {
+    final selected = _langMode == code;
+    return ListTile(
+      title: Text(title, style: TextStyle(color: selected ? LuxuryColors.goldBright : Colors.white)),
+      trailing: Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        color: selected ? LuxuryColors.gold : Colors.white38,
       ),
-      builder: (_) => ObdConnectSheet(
-        obdService: _obdService,
-        isAr: _isAr,
-        onConnected: () {
-          if (mounted) setState(() {});
-        },
-      ),
+      onTap: () {
+        setState(() {
+          _langMode = code;
+          if (code == 'ar') _isAr = true;
+          if (code == 'en') _isAr = false;
+        });
+        Navigator.pop(context);
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final urgentItems = _items.where((i) => i.calculateProgress(_currentKm) >= 0.9).toList();
+
     return Directionality(
       textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _isAr ? 'مساعد صيانة السيارة' : 'Car Care Assistant',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => setState(() => _isAr = !_isAr),
-              child: Text(
-                _isAr ? 'EN' : 'عربي',
-                style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold),
+        backgroundColor: LuxuryColors.bgDark,
+        floatingActionButton: FloatingActionButton(
+          backgroundColor: LuxuryColors.gold,
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: LuxuryColors.cardDark,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+              builder: (_) => AddMaintenanceSheet(
+                currentKm: _currentKm,
+                isAr: _isAr,
+                onAdd: (newItem) async {
+                  setState(() => _items.add(newItem));
+                  await StorageService.saveMaintenanceItems(_items);
+                },
               ),
-            ),
-          ],
+            );
+          },
+          child: const Icon(Icons.add, color: Colors.black, size: 28),
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: const Color(0xFFD4AF37),
-          onPressed: _openAddMaintenanceSheet,
-          icon: const Icon(Icons.add, color: Colors.black),
-          label: Text(
-            _isAr ? 'إضافة صيانة' : 'Add Service',
-            style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-          ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-          children: [
-            _buildModeSwitcher(),
-            const SizedBox(height: 16),
-            _isPrecisionMode ? _buildPrecisionDashboard() : _buildSimpleDashboard(),
-            const SizedBox(height: 16),
-            _buildDiagnosticBanner(),
-            const SizedBox(height: 20),
-            Text(
-              _isAr ? 'جدول الصيانات الدورية (المسافة أو الوقت)' : 'Scheduled Maintenance (Km or Days)',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFD4AF37)),
-            ),
-            const SizedBox(height: 10),
-            ..._items.map((item) => _buildMaintenanceCard(item)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModeSwitcher() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16161C),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () async {
-                await StorageService.setPrecisionMode(false);
-                setState(() => _isPrecisionMode = false);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: !_isPrecisionMode ? const Color(0xFFE50914) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Center(
-                  child: Text(
-                    _isAr ? 'تحكم بسيط' : 'Simple Control',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () async {
-                await StorageService.setPrecisionMode(true);
-                setState(() => _isPrecisionMode = true);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: _isPrecisionMode ? const Color(0xFFE50914) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Center(
-                  child: Text(
-                    _isAr ? 'تحكم أدق (OBD)' : 'Precision (OBD)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSimpleDashboard() {
-    final optionsAr = [
-      'تصوير العداد بالكاميرا (الأسهل بدون GPS)',
-      'تقديري يدوي (بدون GPS - توفير كامل)',
-      'GPS تلقائي (يستهلك بطارية أعلى)',
-    ];
-    final optionsEn = [
-      'Snap Odometer Photo (Easiest, No GPS)',
-      'Manual / Estimated (0% battery)',
-      'Auto GPS Tracking (Higher battery usage)',
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16161C),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 85),
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_isAr ? 'عداد السيارة الحالي' : 'Current Odometer',
-                      style: const TextStyle(color: Colors.white60, fontSize: 13)),
-                  const SizedBox(height: 4),
-                  Text('$_currentKm km',
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
-                ],
-              ),
-              Row(
-                children: [
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-                    onPressed: _isScanningOdometer ? null : _scanOdometerFromCamera,
-                    icon: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
-                    label: Text(
-                      _isScanningOdometer
-                          ? '...'
-                          : (_isAr ? 'صوّر العداد' : 'Scan'),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFD4AF37)),
-                    onPressed: () => _updateOdometerDialog(),
-                    icon: const Icon(Icons.edit, color: Colors.black, size: 20),
-                  ),
-                ],
-              ),
+              _buildLuxuryHeader(),
+              const SizedBox(height: 14),
+              _buildTopTabsAndControls(urgentItems.length),
+              const SizedBox(height: 16),
+              _buildOdometer3DPanel(),
+              const SizedBox(height: 14),
+              if (urgentItems.isNotEmpty && !_dismissedUrgentBanner && _selectedTab == 0)
+                _buildUrgentRedAlertCard(urgentItems.first),
+              _buildSmartFaultAssistantBanner(),
+              const SizedBox(height: 16),
+              if (_selectedTab == 0) ..._items.map((item) => _buildMaintenance3DCard(item)),
+              if (_selectedTab == 1) _buildObd3DPanel(),
+              if (_selectedTab == 2) _buildHistory3DPanel(),
             ],
           ),
-          const Divider(color: Colors.white12, height: 24),
-          Align(
-            alignment: _isAr ? Alignment.centerRight : Alignment.centerLeft,
-            child: Text(
-              _isAr ? 'طريقة تحديث الكيلومترات:' : 'Odometer Update Method:',
-              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...List.generate(3, (index) {
-            return RadioListTile<int>(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              activeColor: const Color(0xFFE50914),
-              value: index,
-              groupValue: _simpleCalcOption,
-              title: Text(_isAr ? optionsAr[index] : optionsEn[index],
-                  style: const TextStyle(fontSize: 13, color: Colors.white)),
-              onChanged: (val) => setState(() => _simpleCalcOption = val!),
-            );
-          }),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPrecisionDashboard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16161C),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE50914).withOpacity(0.5)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildLuxuryHeader() {
+    return Row(
+      children: [
+        DarkPill3D(
+          padding: const EdgeInsets.all(10),
+          child: const Icon(Icons.directions_car_filled, color: LuxuryColors.goldBright, size: 26),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _isAr ? 'حالة كمبيوتر السيارة (OBD-II)' : 'Vehicle ECU Status (OBD-II)',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                _isAr ? 'صيانة السيارة الذكي' : 'Smart Car Maintenance',
+                style: TextStyle(
+                  color: LuxuryColors.goldBright,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  shadows: [
+                    Shadow(color: LuxuryColors.gold.withOpacity(0.45), blurRadius: 12),
+                  ],
+                ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _obdService.isConnected ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  _obdService.isConnected
-                      ? (_isAr ? 'متصل' : 'Connected')
-                      : (_isAr ? 'غير متصل' : 'Disconnected'),
-                  style: TextStyle(
-                    color: _obdService.isConnected ? Colors.greenAccent : Colors.redAccent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+              const SizedBox(height: 2),
+              Text(
+                _isAr
+                    ? 'قراءة العداد بالكاميرا وربط OBD-II وإنذار صوتي'
+                    : 'Camera Odometer Scan, OBD-II & Voice Alerts',
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildSensorBox(
-                  icon: Icons.thermostat,
-                  label: _isAr ? 'حرارة المحرك' : 'Engine Temp',
-                  value: '${_obdService.engineTempCelsius}°C',
-                  isWarning: _obdService.engineTempCelsius >= 100,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopTabsAndControls(int urgentCount) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: DarkPill3D(
+                isActiveRed: _selectedTab == 0,
+                onTap: () => setState(() => _selectedTab = 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _isAr ? 'الصيانات' : 'Services',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    if (urgentCount > 0) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text('$urgentCount', style: const TextStyle(color: Colors.white, fontSize: 11)),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildSensorBox(
-                  icon: Icons.local_gas_station,
-                  label: _isAr ? 'نسبة البنزين' : 'Fuel Level',
-                  value: '${_obdService.fuelLevelPercent}%',
-                  isWarning: _obdService.fuelLevelPercent <= 15,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DarkPill3D(
+                isActiveRed: _selectedTab == 1,
+                onTap: () => setState(() => _selectedTab = 1),
+                child: Center(
+                  child: Text(
+                    _isAr ? 'نظام OBD-II' : 'OBD-II Live',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                 ),
               ),
-            ],
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DarkPill3D(
+                isActiveRed: _selectedTab == 2,
+                onTap: () => setState(() => _selectedTab = 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _isAr ? 'السجل' : 'History',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.white12,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text('${_historyLogs.length}', style: const TextStyle(color: Colors.white, fontSize: 11)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: GoldButton3D(
+                icon: Icons.camera_alt_rounded,
+                label: _isScanningOdometer
+                    ? (_isAr ? 'جاري قراءة العداد...' : 'Scanning...')
+                    : (_isAr ? 'تصوير العداد بالكاميرا' : 'Scan Odometer Photo'),
+                onTap: _isScanningOdometer ? null : _scanOdometerFromCamera,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: DarkPill3D(
+                onTap: _showDarkLanguageSheet,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.language, color: Colors.lightBlueAccent, size: 17),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isAr ? 'تلقائي' : 'Auto',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOdometer3DPanel() {
+    return Card3D(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+            decoration: BoxDecoration(
+              color: LuxuryColors.cardInner,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: LuxuryColors.gold.withOpacity(0.25)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  _isAr ? 'عداد السيارة الذكي' : 'Smart Vehicle Odometer',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$_currentKm.0',
+                      style: TextStyle(
+                        color: LuxuryColors.goldBright,
+                        fontSize: 38,
+                        fontWeight: FontWeight.w900,
+                        shadows: [
+                          Shadow(color: LuxuryColors.gold.withOpacity(0.55), blurRadius: 18),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isAr ? 'كم' : 'km',
+                      style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                DarkPill3D(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: _obdService.isConnected ? LuxuryColors.emerald : LuxuryColors.gold,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (_obdService.isConnected ? LuxuryColors.emerald : LuxuryColors.gold)
+                                  .withOpacity(0.8),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _obdService.isConnected
+                            ? (_isAr ? 'متصل بكمبيوتر السيارة OBD-II' : 'Connected to OBD-II ECU')
+                            : (_isAr ? 'وضع التوفير (بدون استهلاك GPS)' : 'Eco Mode (0% GPS Battery)'),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-                  onPressed: _openObdConnectSheet,
-                  icon: const Icon(Icons.bluetooth_connected, color: Colors.white, size: 18),
-                  label: Text(
-                    _isAr ? 'اتصال بالقطعة' : 'Connect OBD',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                child: DarkPill3D(
+                  onTap: () => setState(() => _soundEnabled = !_soundEnabled),
+                  child: Center(
+                    child: Text(
+                      _soundEnabled
+                          ? (_isAr ? 'الصوت: مفعل' : 'Voice: ON')
+                          : (_isAr ? 'الصوت: صامت' : 'Voice: OFF'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
                   ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DarkPill3D(
+                  onTap: () => setState(() => _selectedTab = 1),
+                  child: Center(
+                    child: Text(
+                      _obdService.isConnected
+                          ? (_isAr ? 'OBD متصل ✓' : 'OBD Connected ✓')
+                          : (_isAr ? 'ربط قطعة OBD' : 'Connect OBD'),
+                      style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              GoldButton3D(
+                label: _isAr ? 'ضبط العداد' : 'Set Km',
+                onTap: () => _updateOdometerDialog(),
+              ),
+              const SizedBox(width: 8),
+              DarkPill3D(
+                onTap: () {
+                  VoiceAlertService.triggerVoiceAlert(
+                    id: 999,
+                    titleAr: 'اختبار الإنذار الصوتي',
+                    titleEn: 'Voice Alert Test',
+                    bodyAr: 'نظام التنبيه الصوتي والرنة يعملان بنجاح.',
+                    bodyEn: 'Voice alert and chime are working properly.',
+                    spokenAr: 'تنبيه صيانة السيارة. يرجى فحص زيت المحرك ومستوى المياه.',
+                    spokenEn: 'Car maintenance alert. Please check engine oil and coolant level.',
+                    isUrgent: true,
+                  );
+                },
+                child: Text(
+                  _isAr ? 'اختبار الإنذار' : 'Test Alert',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFD4AF37)),
-                  ),
-                  onPressed: () {
-                    VoiceAlertService.triggerVoiceAlert(
-                      id: 999,
-                      titleAr: 'اختبار إنذار الحرارة',
-                      titleEn: 'Temperature Alert Test',
-                      bodyAr: 'تم اختبار الرنة والنطق الصوتي بنجاح.',
-                      bodyEn: 'Chime and voice alert tested successfully.',
-                      spokenAr: 'تحذير. درجة حرارة المحرك مرتفعة. يرجى فحص مستوى الماء.',
-                      spokenEn: 'Warning. Engine temperature is high. Please check coolant level.',
-                      isUrgent: true,
-                    );
+                child: RedButton3D(
+                  label: _isAr ? 'تجربة +250 كم' : '+250 km Test',
+                  onTap: () async {
+                    final next = _currentKm + 250;
+                    await StorageService.setOdometer(next);
+                    setState(() {
+                      _currentKm = next;
+                      _dismissedUrgentBanner = false;
+                    });
+                    await MaintenanceEngine.evaluateAllItems(liveOdometerKm: next);
                   },
-                  icon: const Icon(Icons.volume_up, color: Color(0xFFD4AF37), size: 18),
-                  label: Text(
-                    _isAr ? 'اختبار الصوت' : 'Test Voice',
-                    style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 13),
-                  ),
                 ),
               ),
             ],
@@ -523,94 +607,112 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSensorBox({
-    required IconData icon,
-    required String label,
-    required String value,
-    required bool isWarning,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D0D10),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isWarning ? const Color(0xFFE50914) : Colors.white10),
-      ),
+  Widget _buildUrgentRedAlertCard(MaintenanceItem item) {
+    final overdueKm = (_currentKm - item.nextDueKm).clamp(0, 999999);
+    return Card3D(
+      isAlert: true,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: isWarning ? const Color(0xFFE50914) : const Color(0xFFD4AF37), size: 28),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              DarkPill3D(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                onTap: () => setState(() => _dismissedUrgentBanner = true),
+                child: Text(_isAr ? 'إغلاق' : 'Dismiss', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: LuxuryColors.crimson.withOpacity(0.25),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: LuxuryColors.crimson),
+                ),
+                child: Text(
+                  _isAr ? 'تنبيه صيانة عاجل' : 'Urgent Service Alert',
+                  style: const TextStyle(color: Color(0xFFFF7A82), fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _isAr ? item.name : item.spokenNameEn.toUpperCase(),
+            style: const TextStyle(color: LuxuryColors.goldBright, fontSize: 17, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 6),
-          Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          const SizedBox(height: 4),
-          Text(value,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: isWarning ? const Color(0xFFE50914) : Colors.white,
-              )),
+          Text(
+            _isAr
+                ? 'تجاوزت الموعد بـ $overdueKm كم — العداد الحالي $_currentKm.0 كم'
+                : 'Overdue by $overdueKm km — Current $_currentKm.0 km',
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          GoldButton3D(
+            label: _isAr ? 'تمت الصيانة الآن' : 'Service Done Now',
+            onTap: () => _resetMaintenanceItem(item),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDiagnosticBanner() {
-    return InkWell(
+  Widget _buildSmartFaultAssistantBanner() {
+    return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => DiagnosticWizardScreen(isAr: _isAr)),
         );
       },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFE50914), Color(0xFF8B0000)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
+      child: Card3D(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            const Icon(Icons.mic, color: Colors.white, size: 32),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: LuxuryColors.crimson.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: LuxuryColors.crimson),
+              ),
+              child: const Icon(Icons.mic, color: Color(0xFFFF6B73), size: 24),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _isAr ? 'المشخص الذكي للأعطال (تحدث أو اختر)' : 'Smart Fault Assistant (Speak or Select)',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                    _isAr ? 'المشخص الذكي للأعطال (تحدث أو اختر)' : 'Smart Fault Assistant (Voice & Guide)',
+                    style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 14),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     _isAr
-                        ? 'اوصف صوت أو مشكلة السيارة لنحدد السبب والحل والتكلفة في بلدك'
-                        : 'Describe your car issue to find cause, solution & local cost',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ? 'اوصف صوت أو مشكلة السيارة لمعرفة السبب والحل والتكلفة في بلدك'
+                        : 'Describe any issue to get cause, solution & local cost',
+                    style: const TextStyle(color: Colors.white60, fontSize: 11.5),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 18),
+            const Icon(Icons.arrow_forward_ios, color: LuxuryColors.gold, size: 16),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMaintenanceCard(MaintenanceItem item) {
+  Widget _buildMaintenance3DCard(MaintenanceItem item) {
     final progress = item.calculateProgress(_currentKm);
+    final percent = (progress * 100).round().clamp(0, 100);
     final remainingKm = (item.nextDueKm - _currentKm).clamp(0, 999999);
-    final remainingDays = item.nextDueDate.difference(DateTime.now()).inDays.clamp(0, 999);
+    final isWarning = progress >= 0.85;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16161C),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: progress >= 0.9 ? const Color(0xFFE50914) : Colors.white10),
-      ),
+    return Card3D(
+      isAlert: progress >= 1.0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -620,45 +722,255 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: Text(
                   _isAr ? item.name : item.spokenNameEn.toUpperCase(),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                  style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
-              TextButton(
-                onPressed: () => _resetMaintenanceItem(item),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: LuxuryColors.cardInner,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: LuxuryColors.gold.withOpacity(0.35)),
+                ),
                 child: Text(
-                  _isAr ? 'تمت الصيانة ✓' : 'Done ✓',
-                  style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold),
+                  _isAr ? 'متبقي $remainingKm كم' : '$remainingKm km left',
+                  style: TextStyle(
+                    color: isWarning ? const Color(0xFFFF6B73) : LuxuryColors.emerald,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
           ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: Colors.white12,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                progress >= 0.85 ? const Color(0xFFE50914) : const Color(0xFFD4AF37),
+          const SizedBox(height: 12),
+          Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: LuxuryColors.cardInner,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: progress,
+                backgroundColor: Colors.transparent,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isWarning ? LuxuryColors.crimson : LuxuryColors.emerald,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _isAr ? 'المتبقي: $remainingKm كم' : 'Left: $remainingKm km',
+                _isAr ? 'آخر صيانة عند: ${item.lastServiceKm} كم' : 'Last service: ${item.lastServiceKm} km',
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
               ),
               Text(
-                _isAr ? 'أو: $remainingDays يوم' : 'Or: $remainingDays days',
+                _isAr ? 'نسبة الاستهلاك: $percent%' : 'Wear: $percent%',
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+            ],
+          ),
+          const Divider(color: Colors.white10, height: 22),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Text(_isAr ? 'الإنذار كل (كم): ' : 'Every: ',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: LuxuryColors.cardInner,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: LuxuryColors.gold.withOpacity(0.4)),
+                    ),
+                    child: Text('${item.intervalKm}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+              GoldButton3D(
+                label: _isAr ? 'تمت الصيانة' : 'Done',
+                onTap: () => _resetMaintenanceItem(item),
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildObd3DPanel() {
+    return Card3D(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _isAr ? 'نظام المراقبة الحية (OBD-II)' : 'Live Vehicle ECU Monitor (OBD-II)',
+            style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 17),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _isAr
+                ? 'مراقبة حرارة المحرك ونسبة البنزين مباشرة من كمبيوتر السيارة مع إنذار صوتي فوري.'
+                : 'Real-time engine coolant temperature & fuel level with instant voice alerts.',
+            style: const TextStyle(color: Colors.white60, fontSize: 12.5),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: LuxuryColors.cardInner,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: LuxuryColors.gold.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.thermostat, color: LuxuryColors.goldBright, size: 30),
+                      const SizedBox(height: 6),
+                      Text(_isAr ? 'حرارة المحرك' : 'Engine Temp',
+                          style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text('${_obdService.engineTempCelsius}°C',
+                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: LuxuryColors.cardInner,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: LuxuryColors.gold.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.local_gas_station, color: LuxuryColors.emerald, size: 30),
+                      const SizedBox(height: 6),
+                      Text(_isAr ? 'مستوى البنزين' : 'Fuel Level',
+                          style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text('${_obdService.fuelLevelPercent}%',
+                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          GoldButton3D(
+            icon: Icons.bluetooth_connected,
+            label: _isAr ? 'اختيار قطعة فحص السيارة والاتصال' : 'Select & Connect OBD-II Device',
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                backgroundColor: LuxuryColors.cardDark,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                builder: (_) => ObdConnectSheet(
+                  obdService: _obdService,
+                  isAr: _isAr,
+                  onConnected: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistory3DPanel() {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _isAr ? 'سجل الصيانات المنجزة' : 'Completed Services Log',
+              style: const TextStyle(color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 17),
+            ),
+            if (_historyLogs.isNotEmpty)
+              DarkPill3D(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                onTap: () async {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.remove('service_history_logs');
+                  setState(() => _historyLogs.clear());
+                },
+                child: Text(
+                  _isAr ? 'مسح السجل' : 'Clear Log',
+                  style: const TextStyle(color: Color(0xFFFF7A82), fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_historyLogs.isEmpty)
+          Card3D(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  _isAr ? 'لا توجد صيانات مسجلة بعد' : 'No completed services logged yet',
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ),
+            ),
+          )
+        else
+          ..._historyLogs.map((log) => Card3D(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isAr ? log['nameAr'] : log['nameEn'],
+                            style: const TextStyle(
+                                color: LuxuryColors.goldBright, fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _isAr ? 'تمت عند قراءة عداد: ${log['km']}.0 كم' : 'Done at odometer: ${log['km']}.0 km',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: LuxuryColors.cardInner,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: LuxuryColors.gold.withOpacity(0.35)),
+                      ),
+                      child: Text(
+                        log['date'],
+                        style: const TextStyle(color: LuxuryColors.emerald, fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+      ],
     );
   }
 }
