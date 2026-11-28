@@ -164,4 +164,91 @@ class RedButton3D extends StatelessWidget {
             colors: [
               Color(0xFFFF3B47),
               LuxuryColors.crimson,
-              
+              LuxuryColors.crimsonDark,
+            ],
+          ),
+          border: Border.all(color: const Color(0xFFFF7A82), width: 0.7),
+          boxShadow: [
+            BoxShadow(
+              color: LuxuryColors.crimson.withOpacity(0.5),
+              blurRadius: 14,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DarkPill3D extends StatelessWidget {
+  final Widget child;
+  final bool isActiveRed;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  const DarkPill3D({
+    super.key,
+    required this.child,
+    this.isActiveRed = false,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final gradColors = isActiveRed
+        ? [const Color(0xFFFF3B47), LuxuryColors.crimson, LuxuryColors.crimsonDark]
+        : [const Color(0xFF1F1F28), const Color(0xFF121217)];
+
+    final borderCol = isActiveRed
+        ? const Color(0xFFFF7A82)
+        : LuxuryColors.gold.withOpacity(0.35);
+
+    final shadowCol = isActiveRed
+        ? LuxuryColors.crimson.withOpacity(0.5)
+        : Colors.black54;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: gradColors,
+          ),
+          border: Border.all(color: borderCol, width: 0.9),
+          boxShadow: [
+            BoxShadow(
+              color: shadowCol,
+              blurRadius: isActiveRed ? 12 : 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: child,
+      ),
+    );
+  }
+}
