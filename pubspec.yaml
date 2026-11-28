@@ -12,7 +12,7 @@ dependencies:
   shared_preferences: ^2.3.2
   flutter_tts: ^4.2.0
   flutter_local_notifications: ^18.0.1
-  workmanager: ^0.5.2
+  workmanager: ^0.7.0
   flutter_bluetooth_serial: ^0.4.0
   speech_to_text: ^7.0.0
   in_app_review: ^2.0.10
