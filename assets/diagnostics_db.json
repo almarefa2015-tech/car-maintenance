@@ -1,0 +1,292 @@
+[
+  {
+    "id": "overheating_coolant",
+    "category_ar": "ارتفاع حرارة المحرك والرديتر",
+    "category_en": "Engine Overheating & Coolant",
+    "keywords": ["سخونة", "حرارة", "بتغلي", "مية", "رديتر", "بخار", "overheating", "hot", "coolant", "temperature"],
+    "questions_ar": [
+      "هل ترتفع الحرارة والسيارة متوقفة في الزحام وتنخفض عند المشي السريع؟",
+      "هل لاحظت نقصاً مستمراً في ماء الرديتر أو صوت غليان؟"
+    ],
+    "questions_en": [
+      "Does temperature rise in traffic and drop when driving fast?",
+      "Have you noticed low coolant or boiling sounds?"
+    ],
+    "diagnosis_ar": "ضعف في مراوح التبريد، أو تلف بلف الحرارة (الثيرموستات)، أو تسريب في دورة الماء",
+    "diagnosis_en": "Weak cooling fans, stuck thermostat, or coolant leak",
+    "solution_ar": "1. أوقف السيارة فوراً ولا تفتح غطاء الرديتر وهي ساخنة.\n2. افحص عمل المراوح عند تشغيل المكيف.\n3. زوّد ماء رديتر مخصص وتوجه لأقرب فني لفحص البلف والتهريب.",
+    "solution_en": "1. Pull over immediately and never open the radiator cap while hot.\n2. Check if cooling fans spin when AC is on.\n3. Top up with proper coolant and inspect thermostat/leaks.",
+    "severity": "critical",
+    "spoken_ar": "تحذير خطير. قد يكون هناك خلل في دورة التبريد. أوقف المحرك فوراً لتجنب تلفه.",
+    "spoken_en": "Critical warning. Cooling system failure suspected. Stop the engine immediately.",
+    "costs": {
+      "SA": { "ar": "150 - 450 ريال سعودي", "en": "150 - 450 SAR" },
+      "EG": { "ar": "600 - 1,800 جنيه مصري", "en": "600 - 1,800 EGP" },
+      "AE": { "ar": "150 - 450 درهم إماراتي", "en": "150 - 450 AED" },
+      "KW": { "ar": "12 - 35 دينار كويتي", "en": "12 - 35 KWD" },
+      "QA": { "ar": "150 - 450 ريال قطري", "en": "150 - 450 QAR" },
+      "JO": { "ar": "30 - 85 دينار أردني", "en": "30 - 85 JOD" }
+    }
+  },
+  {
+    "id": "cv_joint_noise",
+    "category_ar": "طقطقة عند لف الدركسيون (العكوس)",
+    "category_en": "Clicking Noise When Turning (CV Joint)",
+    "keywords": ["طقطقة", "تكتكة", "الدركسيون", "بلف", "عكس", "clicking", "noise", "steering", "turn"],
+    "questions_ar": [
+      "هل يظهر الصوت بوضوح عند لف الدركسيون بالكامل يميناً أو يساراً؟",
+      "هل يختفي الصوت عندما تسير السيارة في خط مستقيم؟"
+    ],
+    "questions_en": [
+      "Does the clicking sound appear clearly when turning the wheel sharply?",
+      "Does the noise disappear when driving straight?"
+    ],
+    "diagnosis_ar": "تآكل رأس العكس الخارجي (CV Joint) أو تمزق جلدة العكس وجفاف الشحم",
+    "diagnosis_en": "Worn outer CV joint or torn boot causing grease loss",
+    "solution_ar": "1. تجنب الانعطاف الحاد مع التسارع المفاجئ.\n2. استبدل رأس العكس الخارجي أو جلدة العكس مع التشحيم قبل أن ينفصل أثناء القيادة.",
+    "solution_en": "1. Avoid sharp turns with heavy acceleration.\n2. Replace the outer CV joint or torn boot and re-grease before failure.",
+    "severity": "medium",
+    "spoken_ar": "يحتمل وجود تلف في رأس العكس الخارجي. قُد بحذر وافحصه قريباً.",
+    "spoken_en": "Possible worn outer CV joint detected. Drive carefully and inspect soon.",
+    "costs": {
+      "SA": { "ar": "250 - 550 ريال سعودي", "en": "250 - 550 SAR" },
+      "EG": { "ar": "1,200 - 2,600 جنيه مصري", "en": "1,200 - 2,600 EGP" },
+      "AE": { "ar": "250 - 550 درهم إماراتي", "en": "250 - 550 AED" },
+      "KW": { "ar": "20 - 45 دينار كويتي", "en": "20 - 45 KWD" },
+      "QA": { "ar": "250 - 550 ريال قطري", "en": "250 - 550 QAR" },
+      "JO": { "ar": "45 - 95 دينار أردني", "en": "45 - 95 JOD" }
+    }
+  },
+  {
+    "id": "brake_pads_worn",
+    "category_ar": "صفير أو ضعف في الفرامل",
+    "category_en": "Brake Squealing or Weak Braking",
+    "keywords": ["فرامل", "مكابح", "صفير", "حكة", "فحمات", "تيل", "brake", "squeak", "grinding"],
+    "questions_ar": [
+      "هل تسمع صوت صفير حاد أو احتكاك معدني عند الضغط على الفرامل؟",
+      "هل تشعر برجة في الدركسيون عند الفرملة على سرعة متوسطة؟"
+    ],
+    "questions_en": [
+      "Do you hear sharp squealing or metal grinding when braking?",
+      "Does the steering wheel shake when braking at medium speeds?"
+    ],
+    "diagnosis_ar": "انتهاء عمر فحمات (تيل) الفرامل والحاجة لخرط الهوبات",
+    "diagnosis_en": "Worn brake pads and potentially warped brake rotors",
+    "solution_ar": "1. اترك مسافة أمان مضاعفة.\n2. غيّر طقم الفحمات فوراً قبل أن يتلف الحديد سطح الهوب، وقم بخرط الهوبات إذا وجدت رجة.",
+    "solution_en": "1. Keep extra braking distance.\n2. Replace brake pads immediately before metal damages rotors, and resurface rotors if vibrating.",
+    "severity": "critical",
+    "spoken_ar": "تحذير أمان. فحمات الفرامل متآكلة. يرجى فحص الفرامل فوراً.",
+    "spoken_en": "Safety warning. Brake pads may be worn out. Inspect your brakes immediately.",
+    "costs": {
+      "SA": { "ar": "200 - 480 ريال سعودي", "en": "200 - 480 SAR" },
+      "EG": { "ar": "900 - 2,200 جنيه مصري", "en": "900 - 2,200 EGP" },
+      "AE": { "ar": "200 - 480 درهم إماراتي", "en": "200 - 480 AED" },
+      "KW": { "ar": "18 - 40 دينار كويتي", "en": "18 - 40 KWD" },
+      "QA": { "ar": "200 - 480 ريال قطري", "en": "200 - 480 QAR" },
+      "JO": { "ar": "35 - 80 دينار أردني", "en": "35 - 80 JOD" }
+    }
+  },
+  {
+    "id": "battery_alternator",
+    "category_ar": "تأخر التشغيل أو ضعف البطارية",
+    "category_en": "Hard Starting or Weak Battery",
+    "keywords": ["بطارية", "مش بتدور", "تكة", "مارش", "سلف", "دينامو", "battery", "start", "click"],
+    "questions_ar": [
+      "هل تسمع صوت (تكة) سريعة عند التشغيل دون أن يدور المحرك؟",
+      "هل لاحظت ضعفاً في إضاءة الطبلون أو الأنوار الأمامية؟"
+    ],
+    "questions_en": [
+      "Do you hear rapid clicking when starting without the engine cranking?",
+      "Have you noticed dim dashboard or headlights?"
+    ],
+    "diagnosis_ar": "انتهاء عمر البطارية أو ضعف شحن الدينامو (المولد)",
+    "diagnosis_en": "Dead/weak battery or faulty alternator charging",
+    "solution_ar": "1. نظّف أصابع البطارية من الأملاح وتأكد من إحكامها.\n2. شغّل السيارة باشتراك (كابل) وافحص فولتية الدينامو (يجب أن تكون بين 13.8V و 14.4V).",
+    "solution_en": "1. Clean battery terminals and ensure tight connection.\n2. Jump-start the car and test alternator voltage (should be 13.8V–14.4V).",
+    "severity": "medium",
+    "spoken_ar": "يحتمل وجود ضعف في البطارية أو الدينامو. افحص نظام الشحن.",
+    "spoken_en": "Weak battery or alternator issue suspected. Check your charging system.",
+    "costs": {
+      "SA": { "ar": "220 - 400 ريال سعودي", "en": "220 - 400 SAR" },
+      "EG": { "ar": "1,800 - 3,400 جنيه مصري", "en": "1,800 - 3,400 EGP" },
+      "AE": { "ar": "220 - 400 درهم إماراتي", "en": "220 - 400 AED" },
+      "KW": { "ar": "18 - 32 دينار كويتي", "en": "18 - 32 KWD" },
+      "QA": { "ar": "220 - 400 ريال قطري", "en": "220 - 400 QAR" },
+      "JO": { "ar": "45 - 85 دينار أردني", "en": "45 - 85 JOD" }
+    }
+  },
+  {
+    "id": "misfire_spark_plugs",
+    "category_ar": "تنتيش وتقطيع وضعف عزم المحرك",
+    "category_en": "Engine Misfire, Rough Idle & Power Loss",
+    "keywords": ["تنتيش", "تقطيع", "رعشة", "عزم", "سحب", "بواجي", "كويل", "misfire", "spark", "shaking"],
+    "questions_ar": [
+      "هل تشعر برعشة في المحرك والسيارة متوقفة (على السلانسيه)؟",
+      "هل تقطع السيارة عند الضغط المفاجئ على دواسة البنزين؟"
+    ],
+    "questions_en": [
+      "Does the engine shake noticeably while idling?",
+      "Does the car hesitate or jerk when accelerating hard?"
+    ],
+    "diagnosis_ar": "تلف البواجي (شمعات الاحتراق) أو أحد الكويلات، أو اتساخ البوابة وحساس الهواء",
+    "diagnosis_en": "Worn spark plugs, faulty ignition coil, or dirty throttle body/MAF sensor",
+    "solution_ar": "1. افحص كمبيوتر لتحديد رقم السلندر المتعطل.\n2. استبدل طقم البواجي ونظّف بوابة الهواء (الثروتل) بمنظف مخصص.",
+    "solution_en": "1. Scan OBD codes to identify the misfiring cylinder.\n2. Replace spark plugs and clean the throttle body.",
+    "severity": "medium",
+    "spoken_ar": "يوجد تقطيع في احتراق المحرك. يرجى فحص البواجي والكويلات.",
+    "spoken_en": "Engine misfire detected. Please inspect spark plugs and ignition coils.",
+    "costs": {
+      "SA": { "ar": "180 - 520 ريال سعودي", "en": "180 - 520 SAR" },
+      "EG": { "ar": "800 - 2,600 جنيه مصري", "en": "800 - 2,600 EGP" },
+      "AE": { "ar": "180 - 520 درهم إماراتي", "en": "180 - 520 AED" },
+      "KW": { "ar": "15 - 42 دينار كويتي", "en": "15 - 42 KWD" },
+      "QA": { "ar": "180 - 520 ريال قطري", "en": "180 - 520 QAR" },
+      "JO": { "ar": "35 - 90 دينار أردني", "en": "35 - 90 JOD" }
+    }
+  },
+  {
+    "id": "transmission_jerking",
+    "category_ar": "نتعة أو تأخير في غيارات الجير",
+    "category_en": "Transmission Jerking or Delayed Shifting",
+    "keywords": ["جير", "فتيس", "نتعة", "غيارات", "نقلات", "زيت جير", "transmission", "gear", "shift"],
+    "questions_ar": [
+      "هل تشعر بضربة أو نتعة قوية عند النقل بين P و R أو D؟",
+      "هل يتأخر الجير في التبديل ويرتفع صوت المحرك (RPM)؟"
+    ],
+    "questions_en": [
+      "Do you feel a hard clunk when shifting between P, R, and D?",
+      "Does the transmission delay shifting while RPM rises high?"
+    ],
+    "diagnosis_ar": "نقص أو احتراق زيت الجير، أو تلف أحد كراسي الجير، أو خلل في حساسات الجير",
+    "diagnosis_en": "Low or degraded transmission fluid, worn mount, or shift solenoid issue",
+    "solution_ar": "1. افحص مستوى ولون زيت الجير (اللون الأسود أو رائحة الاحتراق تعني وجوب التغيير).\n2. افحص كراسي المحرك والجير قبل فك الجير.",
+    "solution_en": "1. Check transmission fluid level and color (dark/burnt fluid requires changing).\n2. Inspect engine and transmission mounts first.",
+    "severity": "critical",
+    "spoken_ar": "تنبيه في ناقل الحركة. يرجى فحص مستوى زيت الجير وكراسي المحرك.",
+    "spoken_en": "Transmission alert. Please check transmission fluid level and mounts.",
+    "costs": {
+      "SA": { "ar": "300 - 950 ريال سعودي", "en": "300 - 950 SAR" },
+      "EG": { "ar": "1,500 - 4,500 جنيه مصري", "en": "1,500 - 4,500 EGP" },
+      "AE": { "ar": "300 - 950 درهم إماراتي", "en": "300 - 950 AED" },
+      "KW": { "ar": "25 - 75 دينار كويتي", "en": "25 - 75 KWD" },
+      "QA": { "ar": "300 - 950 ريال قطري", "en": "300 - 950 QAR" },
+      "JO": { "ar": "55 - 160 دينار أردني", "en": "55 - 160 JOD" }
+    }
+  },
+  {
+    "id": "fuel_pump_failure",
+    "category_ar": "انطفاء السيارة فجأة أو صعوبة التشغيل صباحاً",
+    "category_en": "Sudden Stalling or Fuel Pump Failure",
+    "keywords": ["طرمبة", "بنزين", "بطلت", "تطفي", "وقود", "fuel", "pump", "stalling"],
+    "questions_ar": [
+      "هل تنطفئ السيارة فجأة أثناء السير وتعمل بعد أن تبرد؟",
+      "هل تلاحظ أن المحرك يدور بقوة عند التشغيل لكن السيارة لا تعمل؟"
+    ],
+    "questions_en": [
+      "Does the engine stall suddenly while driving and restart after cooling?",
+      "Does the starter crank strongly but the engine fails to fire?"
+    ],
+    "diagnosis_ar": "ضعف في طرمبة البنزين أو انسداد فلتر الوقود أو تلف كتاوت الطرمبة",
+    "diagnosis_en": "Failing fuel pump, clogged fuel filter, or faulty fuel relay",
+    "solution_ar": "1. افحص فيوز وكتاوت طرمبة البنزين أولاً (حل غير مكلف).\n2. لا تترك خزان البنزين ينزل عن الربع باستمرار لحماية الطرمبة من السخونة.",
+    "solution_en": "1. Check fuel pump fuse and relay first.\n2. Avoid running the tank below a quarter full to keep the pump cool.",
+    "severity": "critical",
+    "spoken_ar": "تنبيه في نظام الوقود. يرجى فحص طرمبة البنزين والكتاوت.",
+    "spoken_en": "Fuel system alert. Please inspect the fuel pump and relay.",
+    "costs": {
+      "SA": { "ar": "350 - 850 ريال سعودي", "en": "350 - 850 SAR" },
+      "EG": { "ar": "1,400 - 3,500 جنيه مصري", "en": "1,400 - 3,500 EGP" },
+      "AE": { "ar": "350 - 850 درهم إماراتي", "en": "350 - 850 AED" },
+      "KW": { "ar": "28 - 65 دينار كويتي", "en": "28 - 65 KWD" },
+      "QA": { "ar": "350 - 850 ريال قطري", "en": "350 - 850 QAR" },
+      "JO": { "ar": "60 - 140 دينار أردني", "en": "60 - 140 JOD" }
+    }
+  },
+  {
+    "id": "ac_not_cooling",
+    "category_ar": "المكيف يفصل أو يخرج هواء حار",
+    "category_en": "AC Blowing Warm Air or Cutting Off",
+    "keywords": ["مكيف", "تكييف", "فريون", "هواء ساخن", "كمبروسر", "ac", "cooling", "warm"],
+    "questions_ar": [
+      "هل يبرد المكيف أثناء السير السريع ويفصل في الزحام؟",
+      "هل توقف التبريد فجأة دون صوت تشغيل للكمبروسر؟"
+    ],
+    "questions_en": [
+      "Does the AC cool at highway speeds but blow warm in traffic?",
+      "Did cooling stop suddenly without the compressor engaging?"
+    ],
+    "diagnosis_ar": "نقص غاز الفريون بسبب تسريب، أو ضعف مروحة المكيف، أو تلف حساس الكمبروسر",
+    "diagnosis_en": "Low refrigerant due to leak, weak condenser fan, or faulty compressor valve",
+    "solution_ar": "1. نظّف رديتر المكيف بالماء لإزالة الأتربة.\n2. افحص ضغط الفريون وتأكد من عدم وجود تهريب قبل إعادة التعبئة.",
+    "solution_en": "1. Wash the AC condenser with water to clear dust.\n2. Check refrigerant pressure and leak-test before recharging.",
+    "severity": "medium",
+    "spoken_ar": "يوجد خلل في تبريد المكيف. يرجى فحص الفريون ومروحة التبريد.",
+    "spoken_en": "AC cooling issue detected. Check refrigerant and condenser fan.",
+    "costs": {
+      "SA": { "ar": "120 - 450 ريال سعودي", "en": "120 - 450 SAR" },
+      "EG": { "ar": "500 - 1,800 جنيه مصري", "en": "500 - 1,800 EGP" },
+      "AE": { "ar": "120 - 450 درهم إماراتي", "en": "120 - 450 AED" },
+      "KW": { "ar": "10 - 35 دينار كويتي", "en": "10 - 35 KWD" },
+      "QA": { "ar": "120 - 450 ريال قطري", "en": "120 - 450 QAR" },
+      "JO": { "ar": "25 - 80 دينار أردني", "en": "25 - 80 JOD" }
+    }
+  },
+  {
+    "id": "steering_vibration",
+    "category_ar": "رجة في الدركسيون أو السيارة على السرعة",
+    "category_en": "Steering Wheel Vibration at High Speed",
+    "keywords": ["رجة", "اهتزاز", "ترصيص", "كفرات", "إطارات", "vibration", "shake", "balance", "tires"],
+    "questions_ar": [
+      "هل تظهر الرجة بوضوح بين سرعة 80 و 120 كم/ساعة؟",
+      "هل تميل السيارة لليمين أو اليسار عند ترك الدركسيون؟"
+    ],
+    "questions_en": [
+      "Does the vibration appear clearly between 80 and 120 km/h?",
+      "Does the car pull to one side when letting go of the wheel?"
+    ],
+    "diagnosis_ar": "الحاجة لترصيص الإطارات أو وجود تحبيل (انتفاخ) في أحد الكفرات أو خلل في ميزان الأذرعة",
+    "diagnosis_en": "Unbalanced tires, tire bulge, or wheel alignment issue",
+    "solution_ar": "1. افحص الإطارات بصرياً للتأكد من عدم وجود انتفاخ أو تآكل غير متساوٍ.\n2. قم بعمل ترصيص أرضي وضبط زوايا (ميزان).",
+    "solution_en": "1. Visually inspect tires for bulges or uneven wear.\n2. Perform wheel balancing and alignment.",
+    "severity": "medium",
+    "spoken_ar": "تم رصد اهتزاز على السرعة. يرجى فحص الإطارات وعمل ترصيص.",
+    "spoken_en": "High-speed vibration detected. Please inspect tires and balance wheels.",
+    "costs": {
+      "SA": { "ar": "60 - 180 ريال سعودي", "en": "60 - 180 SAR" },
+      "EG": { "ar": "250 - 700 جنيه مصري", "en": "250 - 700 EGP" },
+      "AE": { "ar": "60 - 180 درهم إماراتي", "en": "60 - 180 AED" },
+      "KW": { "ar": "5 - 15 دينار كويتي", "en": "5 - 15 KWD" },
+      "QA": { "ar": "60 - 180 ريال قطري", "en": "60 - 180 QAR" },
+      "JO": { "ar": "15 - 35 دينار أردني", "en": "15 - 35 JOD" }
+    }
+  },
+  {
+    "id": "oil_pressure_leak",
+    "category_ar": "نقص زيت المحرك أو تهريب أسفل السيارة",
+    "category_en": "Engine Oil Leak or Low Oil Pressure",
+    "keywords": ["زيت", "تهريب", "نقص زيت", "لمبة الزيت", "دخان أزرق", "oil", "leak", "pressure"],
+    "questions_ar": [
+      "هل لاحظت بقع زيت داكنة أسفل السيارة بعد ركنها؟",
+      "هل أضاءت لمبة الزيت الحمراء في الطبلون؟"
+    ],
+    "questions_en": [
+      "Have you noticed dark oil spots under the parked car?",
+      "Did the red oil pressure warning light turn on?"
+    ],
+    "diagnosis_ar": "تلف وجه الكارتير أو صوفة المكينة، أو نقص حاد في مستوى الزيت",
+    "diagnosis_en": "Worn oil pan gasket, crankshaft seal leak, or critically low oil level",
+    "solution_ar": "1. إذا أضاءت لمبة الزيت الحمراء، أوقف المحرك فوراً.\n2. قِس مستوى الزيت بالمقاس وزوّده بنفس اللزوجة، ثم استبدل الوجه أو الصوفة المسببة للتهريب.",
+    "solution_en": "1. If the red oil light is on, shut off the engine immediately.\n2. Check dipstick level, top up oil, and replace leaking gasket/seal.",
+    "severity": "critical",
+    "spoken_ar": "تحذير خطير في زيت المحرك. افحص مستوى الزيت فوراً لتجنب تلف المحرك.",
+    "spoken_en": "Critical engine oil warning. Check oil level immediately to prevent engine damage.",
+    "costs": {
+      "SA": { "ar": "150 - 450 ريال سعودي", "en": "150 - 450 SAR" },
+      "EG": { "ar": "600 - 1,900 جنيه مصري", "en": "600 - 1,900 EGP" },
+      "AE": { "ar": "150 - 450 درهم إماراتي", "en": "150 - 450 AED" },
+      "KW": { "ar": "12 - 35 دينار كويتي", "en": "12 - 35 KWD" },
+      "QA": { "ar": "150 - 450 ريال قطري", "en": "150 - 450 QAR" },
+      "JO": { "ar": "30 - 80 دينار أردني", "en": "30 - 80 JOD" }
+    }
+  }
+]
