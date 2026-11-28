@@ -39,8 +39,13 @@ jobs:
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
 
-      - name: Install Dependencies
-        run: flutter pub get
+      - name: Install Dependencies & Patch Legacy Plugins
+        run: |
+          flutter pub get
+          BT_GRADLE=$(find ~/.pub-cache -name "build.gradle" | grep "flutter_bluetooth_serial")
+          if [ -n "$BT_GRADLE" ]; then
+            sed -i '/android {/a \    namespace "io.github.edufolly.flutterbluetoothserial"' "$BT_GRADLE"
+          fi
 
       - name: Build APK (For Phone Testing)
         run: flutter build apk --release
