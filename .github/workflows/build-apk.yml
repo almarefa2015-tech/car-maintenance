@@ -41,48 +41,4 @@ jobs:
           sed -i '/compileOptions {/a \        isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
           sed -i '/release {/a \            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")' android/app/build.gradle.kts
           printf "%s\n" "-dontwarn com.google.mlkit.vision.text.chinese.**" "-dontwarn com.google.mlkit.vision.text.devanagari.**" "-dontwarn com.google.mlkit.vision.text.japanese.**" "-dontwarn com.google.mlkit.vision.text.korean.**" > android/app/proguard-rules.pro
-          printf "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}\n" >> android/app/build.gradle.kts
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's/android:label="car_maintenance"/android:label="صيانة السيارة"/g' $MANIFEST
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="com.android.vending.BILLING"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' $MANIFEST
-          sed -i '/<\/application>/i \        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>' $MANIFEST
-
-          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
-          if ! curl -fL --retry 5 --retry-delay 2 --retry-all-errors -A "Mozilla/5.0" "https://i.ibb.co/d43ZHXpQ/Screenshot-com-miui-gallery-edit.jpg" -o raw_icon.jpg; then
-            convert -size 512x512 radial-gradient:"#2A2210"-"#0B0B0E" -fill "#D4AF37" -stroke "#FFE57F" -strokewidth 12 -draw "circle 256,256 256,60" -fill "#0B0B0E" -draw "circle 256,256 256,110" PNG32:raw_icon.jpg
-          fi
-          convert raw_icon.jpg -gravity center -extent 1:1 -resize 192x192 PNG32:icon_192.png
-          convert raw_icon.jpg -gravity center -extent 1:1 -resize 340x340 -background "#0B0B0E" -gravity center -extent 432x432 PNG32:icon_fg.png
-          for dir in android/app/src/main/res/mipmap-*; do
-            if [ -d "$dir" ]; then
-              cp icon_192.png "$dir/ic_launcher.png"
-              cp icon_fg.png "$dir/ic_launcher_foreground.png"
-            fi
-          done
-          mkdir -p android/app/src/main/res/values
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B0B0E</color>\n</resources>\n' > android/app/src/main/res/values/colors.xml
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-
-      - name: Install Dependencies & Patch Legacy Plugins
-        run: |
-          flutter pub get
-          BT_GRADLE=$(find ~/.pub-cache -path "*/flutter_bluetooth_serial-*/android/build.gradle" -not -path "*/example/*" | head -n 1)
-          if [ -f "$BT_GRADLE" ]; then
-            sed -i '/android {/a \    namespace "io.github.edufolly.flutterbluetoothserial"\n    compileSdkVersion 36' "$BT_GRADLE"
-            sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 36/g' "$BT_GRADLE"
-          fi
-
-      - name: Build APK (For Phone Testing)
-        run: flutter build apk --release
-
-      - name: Build App Bundle AAB (For Google Play)
-        run: flutter build appbundle --release
-
-      - name: Upload APK & AAB Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: car-maintenance-release-files
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
+          printf "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n}\n
