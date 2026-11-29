@@ -5,9 +5,9 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'storage_service.dart';
 
 class MonetizationService {
-  // معرفات Google الاختبارية الرسمية — استبدلها بمعرفات AdMob الحقيقية قبل النشر
-  static const String bannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
-  static const String interstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
+  // معرفات AdMob الحقيقية لتطبيق صيانة السيارة
+  static const String bannerAdUnitId = 'ca-app-pub-2190356904946294/9719267757';
+  static const String interstitialAdUnitId = 'ca-app-pub-2190356904946294/1891527432';
 
   // معرفات المنتجات الثلاثة في Google Play Console
   static const String basicAnnualId = 'basic_annual_sub';       // $4.99 سنوياً
