@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -48,15 +49,27 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  bool _detectDeviceIsArabic() {
+    final deviceLang = ui.PlatformDispatcher.instance.locale.languageCode.toLowerCase();
+    return deviceLang != 'en';
+  }
+
   Future<void> _loadInitialData() async {
     final prefs = await SharedPreferences.getInstance();
-    final lang = await VoiceAlertService.getUserLanguageCode();
+    final savedLang = prefs.getString('app_lang_mode') ?? 'auto';
     final km = await StorageService.getOdometer();
     final items = await StorageService.getMaintenanceItems();
     final historyRaw = prefs.getString('service_history_logs');
 
     setState(() {
-      _isAr = (lang == 'ar');
+      _langMode = savedLang;
+      if (savedLang == 'ar') {
+        _isAr = true;
+      } else if (savedLang == 'en') {
+        _isAr = false;
+      } else {
+        _isAr = _detectDeviceIsArabic();
+      }
       _currentKm = km;
       _items = items;
       if (historyRaw != null) {
@@ -256,13 +269,20 @@ class _HomeScreenState extends State<HomeScreen> {
         selected ? Icons.radio_button_checked : Icons.radio_button_off,
         color: selected ? LuxuryColors.gold : Colors.white38,
       ),
-      onTap: () {
+      onTap: () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('app_lang_mode', code);
         setState(() {
           _langMode = code;
-          if (code == 'ar') _isAr = true;
-          if (code == 'en') _isAr = false;
+          if (code == 'ar') {
+            _isAr = true;
+          } else if (code == 'en') {
+            _isAr = false;
+          } else {
+            _isAr = _detectDeviceIsArabic();
+          }
         });
-        Navigator.pop(context);
+        if (mounted) Navigator.pop(context);
       },
     );
   }
@@ -277,29 +297,36 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: LuxuryColors.bgDark,
         bottomNavigationBar: const SafeArea(child: ProBannerAdWidget()),
-        floatingActionButton: FloatingActionButton(
-          backgroundColor: LuxuryColors.gold,
-          onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: LuxuryColors.cardDark,
-              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-              builder: (_) => AddMaintenanceSheet(
-                currentKm: _currentKm,
-                isAr: _isAr,
-                onAdd: (newItem) async {
-                  setState(() => _items.add(newItem));
-                  await StorageService.saveMaintenanceItems(_items.cast<MaintenanceItem>());
-                },
-              ),
-            );
-          },
-          child: const Icon(Icons.add, color: Colors.black, size: 28),
+        floatingActionButton: Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: FloatingActionButton.extended(
+            backgroundColor: LuxuryColors.gold,
+            icon: const Icon(Icons.add, color: Colors.black, size: 22),
+            label: Text(
+              _isAr ? 'إضافة صيانة' : 'Add Service',
+              style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: LuxuryColors.cardDark,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                builder: (_) => AddMaintenanceSheet(
+                  currentKm: _currentKm,
+                  isAr: _isAr,
+                  onAdd: (newItem) async {
+                    setState(() => _items.add(newItem));
+                    await StorageService.saveMaintenanceItems(_items.cast<MaintenanceItem>());
+                  },
+                ),
+              );
+            },
+          ),
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 85),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 110),
             children: [
               _buildLuxuryHeader(),
               const SizedBox(height: 14),
@@ -461,7 +488,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Icon(Icons.language, color: Colors.lightBlueAccent, size: 17),
                     const SizedBox(width: 6),
                     Text(
-                      _isAr ? 'تلقائي' : 'Auto',
+                      _isAr ? 'العربية' : 'English',
                       style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -527,12 +554,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 9,
                         height: 9,
                         decoration: BoxDecoration(
-                          color: _obdService.isConnected ? LuxuryColors.emerald : LuxuryColors.gold,
+                          color: LuxuryColors.emerald,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: (_obdService.isConnected ? LuxuryColors.emerald : LuxuryColors.gold)
-                                  .withOpacity(0.8),
+                              color: LuxuryColors.emerald.withOpacity(0.8),
                               blurRadius: 8,
                             ),
                           ],
@@ -541,8 +567,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 8),
                       Text(
                         _obdService.isConnected
-                            ? (_isAr ? 'متصل بكمبيوتر السيارة OBD-II' : 'Connected to OBD-II ECU')
-                            : (_isAr ? 'وضع التوفير (بدون استهلاك GPS)' : 'Eco Mode (0% GPS Battery)'),
+                            ? (_isAr ? 'التتبع المباشر نشط (OBD-II)' : 'Live Tracking Active (OBD-II)')
+                            : (_isAr ? 'التتبع التلقائي نشط (حماية البطارية)' : 'Auto Tracking Active (Battery Safe)'),
                         style: const TextStyle(color: Colors.white, fontSize: 12),
                       ),
                     ],
@@ -584,47 +610,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              GoldButton3D(
-                label: _isAr ? 'ضبط العداد' : 'Set Km',
-                onTap: () => _updateOdometerDialog(),
-              ),
-              const SizedBox(width: 8),
-              DarkPill3D(
-                onTap: () {
-                  VoiceAlertService.triggerVoiceAlert(
-                    id: 999,
-                    titleAr: 'اختبار الإنذار الصوتي',
-                    titleEn: 'Voice Alert Test',
-                    bodyAr: 'نظام التنبيه الصوتي والرنة يعملان بنجاح.',
-                    bodyEn: 'Voice alert and chime are working properly.',
-                    spokenAr: 'تنبيه صيانة السيارة. يرجى فحص زيت المحرك ومستوى المياه.',
-                    spokenEn: 'Car maintenance alert. Please check engine oil and coolant level.',
-                    isUrgent: true,
-                  );
-                },
-                child: Text(
-                  _isAr ? 'اختبار الإنذار' : 'Test Alert',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: RedButton3D(
-                  label: _isAr ? 'تجربة +250 كم' : '+250 km Test',
-                  onTap: () async {
-                    final next = _currentKm + 250;
-                    await StorageService.setOdometer(next);
-                    setState(() {
-                      _currentKm = next;
-                      _dismissedUrgentBanner = false;
-                    });
-                    await MaintenanceEngine.evaluateAllItems(liveOdometerKm: next);
-                  },
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: GoldButton3D(
+              icon: Icons.speed_rounded,
+              label: _isAr ? 'تحديث قراءة العداد يدوياً' : 'Update Odometer Manually',
+              onTap: () => _updateOdometerDialog(),
+            ),
           ),
         ],
       ),
