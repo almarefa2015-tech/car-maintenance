@@ -1,10 +1,13 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
 import 'storage_service.dart';
 
 class MonetizationService {
+  // Paid plans are switched off until the Google Play payments profile is set up.
+  // To bring them back: set this to true, re-add in_app_purchase to pubspec.yaml,
+  // restore the purchase code from git history and the BILLING permission in the workflow.
+  static const bool purchasesEnabled = false;
+
   // معرفات AdMob الحقيقية لتطبيق صيانة السيارة
   static const String bannerAdUnitId = 'ca-app-pub-2190356904946294/9719267757';
   static const String interstitialAdUnitId = 'ca-app-pub-2190356904946294/1891527432';
@@ -16,51 +19,16 @@ class MonetizationService {
 
   static InterstitialAd? _interstitialAd;
   static int _actionCounter = 0;
-  static StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
 
   static Future<void> initialize() async {
     await StorageService.initTrialIfNeeded();
     await MobileAds.instance.initialize();
-    _listenToPurchases();
     loadInterstitialAd();
   }
 
-  static void _listenToPurchases() {
-    final purchaseStream = InAppPurchase.instance.purchaseStream;
-    _purchaseSub?.cancel();
-    _purchaseSub = purchaseStream.listen((purchases) async {
-      for (final purchase in purchases) {
-        if (purchase.status == PurchaseStatus.purchased ||
-            purchase.status == PurchaseStatus.restored) {
-          if (purchase.productID == proObdAnnualId) {
-            await StorageService.setProObdUnlocked(true);
-          } else if (purchase.productID == basicAnnualId ||
-              purchase.productID == basicLifetimeId) {
-            await StorageService.setBasicUnlocked(true);
-          }
-          if (purchase.pendingCompletePurchase) {
-            await InAppPurchase.instance.completePurchase(purchase);
-          }
-        }
-      }
-    });
-  }
+  static Future<bool> purchasePlan(String productId) async => false;
 
-  static Future<bool> purchasePlan(String productId) async {
-    final available = await InAppPurchase.instance.isAvailable();
-    if (!available) return false;
-
-    final response = await InAppPurchase.instance.queryProductDetails({productId});
-    if (response.productDetails.isEmpty) return false;
-
-    final product = response.productDetails.first;
-    final param = PurchaseParam(productDetails: product);
-    return InAppPurchase.instance.buyNonConsumable(purchaseParam: param);
-  }
-
-  static Future<void> restorePurchases() async {
-    await InAppPurchase.instance.restorePurchases();
-  }
+  static Future<void> restorePurchases() async {}
 
   static void loadInterstitialAd() async {
     if (await StorageService.isAdFree()) return;
@@ -99,6 +67,7 @@ class MonetizationService {
 
   // نافذة اختيار الباقات الثلاث بتصميم أسود وذهبي فاخر
   static Future<void> showPlansSheet(BuildContext context, {bool obdRequired = false}) async {
+    if (!purchasesEnabled) return;
     final trialDays = await StorageService.remainingTrialDays();
     if (!context.mounted) return;
 

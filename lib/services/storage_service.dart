@@ -87,6 +87,9 @@ class StorageService {
 
   // صلاحية الوصول لميزات OBD-II والفحص الشامل
   static Future<bool> canUseObdFeatures() async {
+    // All features are free while paid plans are switched off (ads-only version).
+    return true;
+    // ignore: dead_code
     if (await isProObdUnlocked()) return true;
     return (await remainingTrialDays()) > 0;
   }

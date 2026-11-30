@@ -373,8 +373,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        DarkPill3D(
+        if (MonetizationService.purchasesEnabled) const SizedBox(width: 8),
+        if (MonetizationService.purchasesEnabled) DarkPill3D(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           onTap: () => MonetizationService.showPlansSheet(context),
           child: Row(
