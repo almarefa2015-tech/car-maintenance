@@ -84,7 +84,7 @@ jobs:
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
             echo "::error::Missing KEYSTORE_BASE64 / KEYSTORE_PASSWORD secrets - refusing to build a debug-signed AAB"; exit 1
           fi
-          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > android/app/upload.jks || { echo "::error::KEYSTORE_BASE64 is not valid base64 (copy/paste problem)"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/app/upload.jks || { echo "::error::KEYSTORE_BASE64 is not valid base64 (copy/paste problem)"; exit 1; }
           keytool -list -keystore android/app/upload.jks -storepass "$KEYSTORE_PASSWORD" > /dev/null || { echo "::error::Keystore could not be opened - KEYSTORE_PASSWORD or KEYSTORE_BASE64 is wrong"; exit 1; }
           printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
           python3 .github/scripts/use_upload_key.py || { echo "::error::Gradle patch failed:"; sed "s/^/::error::/" android/app/build.gradle.kts | head -60; exit 1; }
