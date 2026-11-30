@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -73,11 +76,23 @@ jobs:
             sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 36/g' "$BT_GRADLE"
           fi
 
+      - name: Sign with the Google Play upload key (not the debug key)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing KEYSTORE_BASE64 / KEYSTORE_PASSWORD secrets - refusing to build a debug-signed AAB"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+          python3 .github/scripts/use_upload_key.py
+
       - name: Build APK (For Phone Testing)
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number=${{ github.run_number }}
 
       - name: Build App Bundle AAB (For Google Play)
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
 
       - name: Upload APK & AAB Artifacts
         uses: actions/upload-artifact@v4
@@ -86,3 +101,19 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
+
+      - name: Prepare release files
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk car-maintenance.apk
+          cp build/app/outputs/bundle/release/app-release.aab car-maintenance-play.aab
+
+      - name: Publish release (direct download links)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: صيانة السيارة - نسخة ${{ github.run_number }}
+          body: "car-maintenance.apk للتجربة على الموبايل - car-maintenance-play.aab للرفع على جوجل بلاي (موقّع بمفتاح الرفع)"
+          files: |
+            car-maintenance.apk
+            car-maintenance-play.aab
+          make_latest: true
