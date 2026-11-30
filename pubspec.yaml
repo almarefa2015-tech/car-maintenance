@@ -19,7 +19,8 @@ dependencies:
   image_picker: ^1.1.2
   google_mlkit_text_recognition: ^0.14.0
   google_mobile_ads: ^5.2.0
-  in_app_purchase: ^3.2.0
+  in_app_purchase: ^3.3.0
+  in_app_purchase_android: 0.5.0  # Play Billing Library 8 (required by Google Play)
 
 dev_dependencies:
   flutter_test:
